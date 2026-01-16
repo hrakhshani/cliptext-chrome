@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Selected Text Paster - Options</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 16px; max-width: 760px; }
+      label { display:block; margin-top: 12px; font-weight: 600; }
+      input[type="text"] { width: 100%; padding: 8px; box-sizing: border-box; }
+      .row { margin-top: 12px; }
+      .hint { color:#444; font-size: 12px; margin-top: 4px; }
+      button { margin-top: 16px; padding: 10px 14px; }
+      .status { margin-top: 12px; }
+      code { background: #f3f3f3; padding: 2px 4px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h2>Selected Text Paster - Options</h2>
+
+    <label for="targetUrl">Target URL</label>
+    <input id="targetUrl" type="text" placeholder="https://example.com/some-page" />
+    <div class="hint">The page that should open when you right-click selected text.</div>
+
+    <label for="textboxSelector">Textbox selector (CSS)</label>
+    <input id="textboxSelector" type="text" placeholder="textarea" />
+    <div class="hint">Examples: <code>textarea</code>, <code>#prompt</code>, <code>input[name='q']</code>, <code>[contenteditable='true']</code></div>
+
+    <div class="row">
+      <label>
+        <input id="autoSubmit" type="checkbox" />
+        Auto-submit after pasting
+      </label>
+    </div>
+
+    <label for="submitSelector">Submit button selector (CSS)</label>
+    <input id="submitSelector" type="text" placeholder="button[type='submit']" />
+    <div class="hint">Only used when Auto-submit is enabled.</div>
+
+    <button id="save">Save</button>
+    <div class="status" id="status"></div>
+
+    <hr />
+    <p>
+      Usage: highlight text on any webpage → right-click → <strong>Send selected text to target site</strong>.
+    </p>
+
+    <script src="options.js"></script>
+  </body>
+</html>

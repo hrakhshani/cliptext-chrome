@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Selected Text Paster (Right-Click)",
+  "version": "1.0.0",
+  "description": "Right-click highlighted text, open a target page, and paste into a textbox.",
+
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+
+  "permissions": [
+    "contextMenus",
+    "tabs",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_title": "Selected Text Paster",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
+
+  "options_page": "options.html"
+}
