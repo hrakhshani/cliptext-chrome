@@ -14,11 +14,11 @@ chrome.runtime.onStartup.addListener(() => {
   ensureContextMenuWithIcon();
 });
 
-chrome.contextMenus.onClicked.addListener(async (info) => {
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (info.menuItemId !== MENU_ID) return;
 
-  const selectedText = (info.selectionText || "").trim();
-  if (!selectedText) return;
+  const selectedText = await getSelectedText(info, tab);
+  if (!selectedText || !selectedText.trim()) return;
 
   const settings = await chrome.storage.sync.get({
     targetUrl: "https://example.com/",
@@ -33,14 +33,14 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
   }
 
   // Open target site
-  const tab = await chrome.tabs.create({ url: settings.targetUrl, active: true });
+  const targetTab = await chrome.tabs.create({ url: settings.targetUrl, active: true });
 
   // Wait for page load
-  await waitForTabComplete(tab.id);
+  await waitForTabComplete(targetTab.id);
 
   // Inject script into the target tab
   await chrome.scripting.executeScript({
-    target: { tabId: tab.id },
+    target: { tabId: targetTab.id },
     func: fillTextboxAndMaybeSubmit,
     args: [selectedText, settings.textboxSelector, settings.autoSubmit, settings.submitSelector]
   });
@@ -61,6 +61,98 @@ function waitForTabComplete(tabId) {
 function notify(message) {
   // Simple fallback notification
   console.warn(message);
+}
+
+async function getSelectedText(info, tab) {
+  const tabId = tab?.id;
+  if (!tabId) return info.selectionText || "";
+
+  try {
+    const [result] = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: () => {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) return "";
+
+        // First, rely on the browser's own selection text (preserves whitespace better than innerText).
+        const primary = selection.toString();
+        if (primary) return primary;
+
+        // Fallback: manual extraction that keeps line breaks for <br> and block elements.
+        const BLOCK_TAGS = new Set([
+          "P",
+          "DIV",
+          "SECTION",
+          "ARTICLE",
+          "HEADER",
+          "FOOTER",
+          "MAIN",
+          "NAV",
+          "ASIDE",
+          "H1",
+          "H2",
+          "H3",
+          "H4",
+          "H5",
+          "H6",
+          "LI",
+          "UL",
+          "OL",
+          "PRE",
+          "BLOCKQUOTE",
+          "TABLE",
+          "THEAD",
+          "TBODY",
+          "TFOOT",
+          "TR",
+          "TD",
+          "TH",
+          "HR"
+        ]);
+
+        function extractTextPreserveBreaks(node) {
+          if (node.nodeType === Node.TEXT_NODE) return node.textContent || "";
+          if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+          const tag = node.tagName;
+          if (tag === "BR") return "\n";
+
+          let text = "";
+          const isBlock = BLOCK_TAGS.has(tag);
+          if (isBlock && text && !text.endsWith("\n")) text += "\n";
+
+          node.childNodes.forEach((child) => {
+            text += extractTextPreserveBreaks(child);
+          });
+
+          if (isBlock && !text.endsWith("\n")) text += "\n";
+          return text;
+        }
+
+        const parts = [];
+        for (let i = 0; i < selection.rangeCount; i++) {
+          const range = selection.getRangeAt(i);
+          const container = document.createElement("div");
+          container.appendChild(range.cloneContents());
+          const text = extractTextPreserveBreaks(container);
+          if (text) parts.push(text);
+        }
+
+        return parts.join("");
+      }
+    });
+
+    if (result && typeof result.result === "string") {
+      return result.result;
+    }
+  } catch (err) {
+    console.warn(
+      "Selected Text Paster: Falling back to selectionText. Could not read selection in-page.",
+      err
+    );
+  }
+
+  return info.selectionText || "";
 }
 
 async function ensureContextMenuWithIcon() {
